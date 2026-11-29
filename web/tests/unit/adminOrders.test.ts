@@ -195,6 +195,7 @@ describe("itemTotals", () => {
 describe("parseAdminTab", () => {
   it("accepts a known tab", () => {
     expect(parseAdminTab("catalog")).toBe("catalog");
+    expect(parseAdminTab("closed")).toBe("closed");
   });
 
   it("falls back to orders for anything else", () => {

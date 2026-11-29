@@ -4,6 +4,7 @@ import { ordersRouter } from "./routes/orders";
 import { adminRouter } from "./routes/admin";
 import { configRouter } from "./routes/config";
 import { webhooksRouter } from "./routes/webhooks";
+import { closuresRouter } from "./routes/closures";
 
 /**
  * Separated from index.ts so route tests (tests/routes/*.test.ts) can
@@ -25,6 +26,7 @@ export function createApp() {
   app.use("/admin", adminRouter);
   app.use("/config", configRouter);
   app.use("/webhooks", webhooksRouter);
+  app.use("/closures", closuresRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ errors: ["Not found."] });

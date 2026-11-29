@@ -561,6 +561,76 @@ paths:
         "404":
           $ref: "#/components/responses/Errors"
 
+  /closures:
+    get:
+      operationId: listClosures
+      summary: |
+        Closed dates (holidays, vacations) that haven't ended yet,
+        soonest first. Public: the site banner and the checkout form's
+        date picker use it. See docs/adr/0011-closed-dates.md.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [closures]
+                properties:
+                  closures:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Closure"
+    post:
+      operationId: createClosure
+      summary: |
+        Close a date range to orders. Admin only. Orders already placed
+        for those dates are left alone; `affectedOrders` says how many
+        open (not cancelled, not completed) orders fall in the range, so
+        the baker can contact those customers.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClosureRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [closure, affectedOrders]
+                properties:
+                  closure:
+                    $ref: "#/components/schemas/Closure"
+                  affectedOrders:
+                    type: integer
+                    minimum: 0
+        "400":
+          $ref: "#/components/responses/Errors"
+        "401":
+          $ref: "#/components/responses/Errors"
+
+  /closures/{id}:
+    delete:
+      operationId: deleteClosure
+      summary: Remove a closure, reopening those dates. Admin only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Errors"
+        "404":
+          $ref: "#/components/responses/Errors"
+
   /admin/login:
     post:
       operationId: adminLogin
@@ -739,6 +809,43 @@ components:
           properties:
             product:
               $ref: "#/components/schemas/Product"
+
+    Closure:
+      type: object
+      description: |
+        An inclusive range of calendar dates the bakery takes no orders
+        for. One day is startDate = endDate. See
+        docs/adr/0011-closed-dates.md.
+      required: [id, startDate, endDate, reason]
+      properties:
+        id:
+          type: string
+          format: uuid
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        reason:
+          type: [string, "null"]
+          description: Shown to customers, e.g. "Thanksgiving".
+
+    CreateClosureRequest:
+      type: object
+      required: [startDate, endDate]
+      additionalProperties: false
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+          description: Last closed day, inclusive. Must not be before startDate.
+        reason:
+          type: string
+          maxLength: 80
 
     CreateProductRequest:
       type: object

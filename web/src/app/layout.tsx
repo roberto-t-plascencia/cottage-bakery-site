@@ -4,6 +4,7 @@ import { bakeryConfig } from "@/lib/config";
 import { CartProvider } from "@/lib/CartContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { ClosureBanner } from "@/components/ClosureBanner";
 
 export const metadata: Metadata = {
   title: `${bakeryConfig.businessName} | ${bakeryConfig.tagline}`,
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <CartProvider>
+          <ClosureBanner />
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
