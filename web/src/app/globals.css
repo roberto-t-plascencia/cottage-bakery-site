@@ -9,7 +9,7 @@
 }
 
 /* Brand palette, sampled from the Violeta's Baked Goods logo: deep
-   purple lettering (#361252), lavender petals (#AD96E8) and dark green
+   purple lettering (#3e0b5e), lavender petals (#AD96E8) and dark green
    leaves (#224C26). `brand-*` replaces the old amber accents; `leaf-*`
    is the small green accent. */
 @theme {
@@ -17,7 +17,7 @@
   --color-brand-400: #b099e9;
   --color-brand-500: #9a80df;
   --color-brand-700: #4e2075;
-  --color-brand-800: #361252;
+  --color-brand-800: #3e0b5e;
   --color-leaf-600: #3b7a43;
   --color-leaf-700: #224c26;
 }
