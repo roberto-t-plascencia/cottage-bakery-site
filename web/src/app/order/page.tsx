@@ -17,6 +17,8 @@ import { FREE_DELIVERY_MIN_SUBTOTAL_CENTS, deliveryFeeCents } from "@/lib/fees";
 import { formatPhoneInput } from "@/lib/phone";
 import { PayPalCheckoutButton } from "@/components/PayPalCheckoutButton";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
+import { closureForDate, describeClosure, firstOpenDate } from "@/lib/closures";
+import type { Closure } from "@/lib/types";
 
 type PaymentMethod = "MANUAL" | "PAYPAL";
 
@@ -71,16 +73,36 @@ export default function OrderPage() {
   }, []);
   const soldOutInCart = soldOutToday.filter((p) => cart.some((line) => line.productId === p.id));
 
+  // Dates the bakery is closed (holidays, vacations). The date picker
+  // skips past them and refuses them; api/ enforces the same rule. See
+  // docs/adr/0011-closed-dates.md.
+  const [closures, setClosures] = useState<Closure[]>([]);
+  useEffect(() => {
+    fetch("/api/closures")
+      .then((res) => (res.ok ? res.json() : { closures: [] }))
+      .then((data) => {
+        const list: Closure[] = data.closures ?? [];
+        setClosures(list);
+        // The form opened on the earliest date before closures were
+        // known; if that date turns out to be closed, move to the next
+        // open one rather than greeting the customer with an error.
+        setForm((prev) => ({ ...prev, requestedDate: firstOpenDate(prev.requestedDate, list) }));
+      })
+      .catch(() => {});
+  }, []);
+  const closedPick = closureForDate(form.requestedDate, closures);
+
   // Depends on the fulfillment method: same-day delivery stays open
   // later than same-day pickup (see sameDayCutoffMinutes in lib/cart.ts).
   // A sold-out item in the cart pushes it to tomorrow at the earliest.
+  // A closed date at the start is skipped too.
   function minDateFor(method: FulfillmentOptionId): string {
     const earliest = toDateInputValue(earliestReadyDate(method));
-    if (soldOutInCart.length === 0) return earliest;
+    if (soldOutInCart.length === 0) return firstOpenDate(earliest, closures);
     const tomorrow = bakeryCalendarDate();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowValue = toDateInputValue(tomorrow);
-    return earliest > tomorrowValue ? earliest : tomorrowValue;
+    return firstOpenDate(earliest > tomorrowValue ? earliest : tomorrowValue, closures);
   }
   const minDate = minDateFor(form.fulfillmentMethod);
   const sameDayCutoff = formatCutoff(sameDayCutoffMinutes(form.fulfillmentMethod));
@@ -365,6 +387,16 @@ export default function OrderPage() {
               earliest date is tomorrow.
             </p>
           )}
+          {closedPick && (
+            <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-400">
+              We&rsquo;re closed {describeClosure(closedPick)}. Please pick another date.
+            </p>
+          )}
+          {closures.length > 0 && !closedPick && (
+            <p className="mt-1 text-xs text-black/50 dark:text-white/50">
+              Closed: {closures.map(describeClosure).join("; ")}.
+            </p>
+          )}
         </Field>
 
         <Field label="Notes (optional)">
@@ -416,7 +448,7 @@ export default function OrderPage() {
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || Boolean(closedPick)}
           className="w-full rounded-full bg-brand-700 px-6 py-3 font-medium text-white transition hover:bg-brand-800 disabled:opacity-50"
         >
           {submitting

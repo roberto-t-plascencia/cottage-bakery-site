@@ -1,4 +1,6 @@
 import type {
+  Closure,
+  CreateClosureRequest,
   DayInventory,
   DayInventoryWithProduct,
   CreateOrderRequest,
@@ -55,6 +57,12 @@ type RequestOptions = {
   rawBody?: { data: ArrayBuffer; contentType: string };
   /** Bearer token to forward — see requireAdminToken() below. */
   token?: string;
+  /**
+   * Let Next cache the response for this many seconds instead of
+   * fetching fresh every time. Only for public data that every page
+   * renders (the closed-dates banner), so static pages can stay static.
+   */
+  revalidate?: number;
 };
 
 async function apiFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> {
@@ -68,8 +76,11 @@ async function apiFetch<T>(path: string, opts: RequestOptions = {}): Promise<T> 
     headers,
     body: opts.rawBody ? opts.rawBody.data : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     // Server Components / Route Handlers read live order and menu data —
-    // never let Next cache a response meant to reflect this request.
-    cache: "no-store",
+    // never let Next cache a response meant to reflect this request,
+    // unless the caller explicitly opted in with `revalidate`.
+    ...(opts.revalidate !== undefined
+      ? { next: { revalidate: opts.revalidate } }
+      : { cache: "no-store" as const }),
   });
 
   const data = (await res.json().catch(() => ({}))) as T & Partial<ApiErrorBody>;
@@ -150,6 +161,21 @@ export const apiClient = {
       body: { soldOutToday },
       token,
     }).then((r) => r.product),
+
+  // Closed dates — see docs/adr/0011-closed-dates.md. `revalidate` is
+  // for the site-wide banner, which renders on every page.
+  listClosures: (opts: { revalidate?: number } = {}) =>
+    apiFetch<{ closures: Closure[] }>("/closures", opts).then((r) => r.closures),
+
+  createClosure: (body: CreateClosureRequest, token: string) =>
+    apiFetch<{ closure: Closure; affectedOrders: number }>("/closures", {
+      method: "POST",
+      body,
+      token,
+    }),
+
+  deleteClosure: (id: string, token: string) =>
+    apiFetch<Record<string, never>>(`/closures/${encodeURIComponent(id)}`, { method: "DELETE", token }),
 
   adminLogin: (password: string) =>
     apiFetch<{ token: string }>("/admin/login", { method: "POST", body: { password } }),

@@ -175,7 +175,7 @@ export function itemTotals(
 // bookmarked ("tomorrow's bake list"), and the page stays a Server
 // Component with no client-side state to get out of sync.
 
-export const ADMIN_TABS = ["orders", "catalog"] as const;
+export const ADMIN_TABS = ["orders", "catalog", "closed"] as const;
 
 export type AdminTab = (typeof ADMIN_TABS)[number];
 

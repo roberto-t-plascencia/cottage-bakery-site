@@ -18,6 +18,8 @@ import {
   sendPaymentConfirmedEmail,
 } from "../lib/email";
 import { availabilityForDate } from "../lib/repositories/inventory";
+import { closuresCovering } from "../lib/repositories/closures";
+import { closedDateMessage } from "../lib/closures";
 import { findShortfalls, shortfallMessages } from "../lib/inventory";
 import { bakeryToday, parseDateOnly } from "../lib/cart";
 import { deliveryFeeCents } from "../lib/fees";
@@ -113,6 +115,15 @@ ordersRouter.post("/", async (req, res) => {
   const requestedDate = parseDateOnly(body.requestedDate);
   if (Number.isNaN(requestedDate.getTime())) {
     res.status(400).json({ errors: ["Requested date is invalid."] });
+    return;
+  }
+
+  // Closed dates (holidays, vacations) take no orders at all — see
+  // docs/adr/0011-closed-dates.md. The checkout form already blocks
+  // them; this is the check that can't be skipped.
+  const [closure] = await closuresCovering(body.requestedDate);
+  if (closure) {
+    res.status(400).json({ errors: [closedDateMessage(body.requestedDate, closure)] });
     return;
   }
 

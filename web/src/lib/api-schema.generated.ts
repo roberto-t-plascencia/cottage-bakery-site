@@ -309,6 +309,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Closed dates (holidays, vacations) that haven't ended yet,
+         *     soonest first. Public: the site banner and the checkout form's
+         *     date picker use it. See docs/adr/0011-closed-dates.md.
+         */
+        get: operations["listClosures"];
+        put?: never;
+        /**
+         * Close a date range to orders. Admin only. Orders already placed
+         *     for those dates are left alone; `affectedOrders` says how many
+         *     open (not cancelled, not completed) orders fall in the range, so
+         *     the baker can contact those customers.
+         */
+        post: operations["createClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/closures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a closure, reopening those dates. Admin only. */
+        delete: operations["deleteClosure"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/login": {
         parameters: {
             query?: never;
@@ -408,6 +452,31 @@ export interface components {
         };
         DayInventoryWithProduct: components["schemas"]["DayInventory"] & {
             product: components["schemas"]["Product"];
+        };
+        /**
+         * @description An inclusive range of calendar dates the bakery takes no orders
+         *     for. One day is startDate = endDate. See
+         *     docs/adr/0011-closed-dates.md.
+         */
+        Closure: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /** @description Shown to customers, e.g. "Thanksgiving". */
+            reason: string | null;
+        };
+        CreateClosureRequest: {
+            /** Format: date */
+            startDate: string;
+            /**
+             * Format: date
+             * @description Last closed day, inclusive. Must not be before startDate.
+             */
+            endDate: string;
+            reason?: string;
         };
         CreateProductRequest: {
             name: string;
@@ -990,6 +1059,79 @@ export interface operations {
                 };
             };
             400: components["responses"]["Errors"];
+            404: components["responses"]["Errors"];
+        };
+    };
+    listClosures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        closures: components["schemas"]["Closure"][];
+                    };
+                };
+            };
+        };
+    };
+    createClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        closure: components["schemas"]["Closure"];
+                        affectedOrders: number;
+                    };
+                };
+            };
+            400: components["responses"]["Errors"];
+            401: components["responses"]["Errors"];
+        };
+    };
+    deleteClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Errors"];
             404: components["responses"]["Errors"];
         };
     };
