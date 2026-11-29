@@ -13,7 +13,7 @@ export default function HomePage() {
             src="/logo-stacked.svg"
             alt={bakeryConfig.businessName}
             width={320}
-            height={229}
+            height={218}
             priority
             unoptimized
             className="mx-auto h-auto w-64 sm:w-80"
