@@ -109,6 +109,14 @@ vi.mock("../../src/lib/repositories/inventory", () => ({
   availabilityForDate: (...args: [string]) => availabilityForDate(...args),
 }));
 
+// Closed dates (holidays, vacations). Empty by default: no date is
+// closed unless a test says so.
+type TestClosure = { id: string; startDate: string; endDate: string; reason: string | null };
+const closuresCovering = vi.fn(async (_date: string): Promise<TestClosure[]> => []);
+vi.mock("../../src/lib/repositories/closures", () => ({
+  closuresCovering: (...args: [string]) => closuresCovering(...args),
+}));
+
 beforeAll(() => {
   process.env.JWT_SECRET = "test-secret-at-least-16-chars-long";
 });
@@ -130,6 +138,8 @@ beforeEach(() => {
   capturePayPalOrder.mockResolvedValue({ captured: true, paypalOrderId: "PAYPAL-ORDER-ID" });
   availabilityForDate.mockClear();
   availabilityForDate.mockImplementation(async () => emptyAvailability());
+  closuresCovering.mockClear();
+  closuresCovering.mockImplementation(async () => []);
 });
 
 const { createApp } = await import("../../src/app");
@@ -173,6 +183,27 @@ describe("new-order alert to the bakery", () => {
 });
 
 describe("POST /orders", () => {
+  it("rejects a date the bakery is closed, before creating anything", async () => {
+    closuresCovering.mockResolvedValueOnce([
+      { id: "c1", startDate: "2099-11-26", endDate: "2099-11-27", reason: "Thanksgiving" },
+    ]);
+    const res = await request(createApp())
+      .post("/orders")
+      .send({
+        customerName: "Jane Baker",
+        customerEmail: "jane@example.com",
+        customerPhone: "555-123-4567",
+        fulfillmentMethod: "PICKUP",
+        requestedDate: "2099-11-26",
+        items: [{ productId: products[0].id, quantity: 1 }],
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors[0]).toMatch(/closed on Thu, Nov 26 \(Thanksgiving\)/);
+    expect(closuresCovering).toHaveBeenCalledWith("2099-11-26");
+    expect(createOrder).not.toHaveBeenCalled();
+  });
+
   it("rejects a sold-out item for today but accepts it for a later date", async () => {
     const soldOut = [{ ...products[0], soldOutOn: bakeryToday(), soldOutToday: true }];
     const order = (requestedDate: string) =>

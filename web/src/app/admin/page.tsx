@@ -10,6 +10,9 @@ import { AdminProductPhoto } from "@/components/AdminProductPhoto";
 import { AdminVisibilityToggle } from "@/components/AdminVisibilityToggle";
 import { AdminInventoryRow } from "@/components/AdminInventoryRow";
 import { AdminDayPicker } from "@/components/AdminDayPicker";
+import { AdminClosureForm } from "@/components/AdminClosureForm";
+import { AdminClosureDeleteButton } from "@/components/AdminClosureDeleteButton";
+import { BANNER_LEAD_DAYS, addDays, describeClosure } from "@/lib/closures";
 import { bakeryToday, formatDateOnly } from "@/lib/cart";
 import {
   ORDER_VIEWS,
@@ -26,7 +29,7 @@ import {
   type AdminTab,
   type OrderView,
 } from "@/lib/adminOrders";
-import type { DayInventoryWithProduct, OrderWithItems } from "@/lib/types";
+import type { Closure, DayInventoryWithProduct, OrderWithItems } from "@/lib/types";
 
 export const metadata = { title: "Admin" };
 
@@ -80,6 +83,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   const orders = tab === "orders" ? await loadOrRedirect(apiClient.listOrders(token)) : [];
   const inventory =
     tab === "catalog" ? await loadOrRedirect(apiClient.listDayInventory(day, token)) : [];
+  // Public on api/'s side, so no token needed — but only fetched on
+  // this tab, like the others.
+  const closures = tab === "closed" ? await apiClient.listClosures() : [];
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-12">
@@ -104,12 +110,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
           href={adminHref({ tab: "catalog", date: day === today ? undefined : day })}
           label="Catalog"
         />
+        <TabLink
+          tab="closed"
+          active={tab}
+          href={adminHref({ tab: "closed" })}
+          label="Closed dates"
+        />
       </nav>
 
       {tab === "orders" ? (
         <OrdersSection orders={orders} view={view} today={today} />
-      ) : (
+      ) : tab === "catalog" ? (
         <CatalogSection inventory={inventory} day={day} today={today} />
+      ) : (
+        <ClosedDatesSection closures={closures} today={today} />
       )}
     </div>
   );
@@ -269,6 +283,45 @@ function DateGroup({
         </table>
       </div>
     </div>
+  );
+}
+
+/**
+ * Holidays and vacations: dates the bakery takes no orders for. See
+ * docs/adr/0011-closed-dates.md.
+ */
+function ClosedDatesSection({ closures, today }: { closures: Closure[]; today: string }) {
+  return (
+    <section className="mt-8 space-y-8">
+      <AdminClosureForm today={today} />
+
+      <div>
+        <h2 className="text-lg font-semibold">Upcoming closures</h2>
+        {closures.length === 0 ? (
+          <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+            None — the bakery is taking orders every day.
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-black/10 dark:divide-white/10">
+            {closures.map((closure) => {
+              const label = describeClosure(closure);
+              const showing = closure.startDate <= addDays(today, BANNER_LEAD_DAYS);
+              return (
+                <li key={closure.id} className="flex items-center justify-between gap-4 py-2">
+                  <div>
+                    <p className="font-medium">{label}</p>
+                    <p className="text-xs text-black/50 dark:text-white/50">
+                      {showing ? "Banner is showing on the site now" : "Banner starts two weeks before"}
+                    </p>
+                  </div>
+                  <AdminClosureDeleteButton id={closure.id} label={label} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 

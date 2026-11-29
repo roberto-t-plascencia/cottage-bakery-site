@@ -24,3 +24,5 @@ export type CreateProductRequest = components["schemas"]["CreateProductRequest"]
 export type UpdateProductRequest = components["schemas"]["UpdateProductRequest"];
 export type DayInventory = components["schemas"]["DayInventory"];
 export type DayInventoryWithProduct = components["schemas"]["DayInventoryWithProduct"];
+export type Closure = components["schemas"]["Closure"];
+export type CreateClosureRequest = components["schemas"]["CreateClosureRequest"];
