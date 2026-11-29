@@ -95,6 +95,14 @@ Both live in `api/` only, both optional:
 `orders@missionvalleybakers.com` in Preview and Production, so the
 "known gap" below is closed.
 
+## Update (2026-11): new domain
+
+The business was renamed Violeta's Baked Goods and moved to
+`violetasbakedgoods.com`. That domain is verified in Resend and
+`EMAIL_FROM` is `orders@violetasbakedgoods.com`; the old
+`missionvalleybakers.com` stays verified while it redirects, so mail
+already in flight from it still authenticates.
+
 The bakery also gets a "new order" alert (`sendNewOrderNotification`),
 sent to `ORDER_NOTIFICATION_EMAILS` (comma-separated). Pay-later orders
 alert when they're placed; PayPal orders alert only once payment is

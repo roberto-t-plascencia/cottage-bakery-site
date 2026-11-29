@@ -16,7 +16,7 @@ export const bakeryConfig = {
   // California cottage food registration number issued by the county health
   // department. Required on every product label — see docs/adr/0002.
   registrationNumber: "DEH2026-FCFO-002557",
-  contactEmail: "robert@missionvalleybakers.com",
+  contactEmail: "robert@violetasbakedgoods.com",
   contactPhone: "(858) 373-9363",
   instagramHandle: "@yourcottagebakery",
   serviceCounty: "San Diego",

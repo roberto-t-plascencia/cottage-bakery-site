@@ -19,7 +19,7 @@ import type { Order, OrderWithItems } from "./types";
  */
 
 // EMAIL_FROM is set in each environment to an address on the verified
-// missionvalleybakers.com domain. The fallback, resend.dev, is Resend's
+// violetasbakedgoods.com domain. The fallback, resend.dev, is Resend's
 // shared testing domain: it only delivers to the Resend account's own
 // email address, which is fine for local development.
 const FROM_ADDRESS = process.env.EMAIL_FROM || `${bakeryConfig.businessName} <onboarding@resend.dev>`;
@@ -190,7 +190,7 @@ export function notificationRecipients(): string[] {
     .filter(Boolean);
 }
 
-const SITE_URL = process.env.SITE_URL || "https://www.missionvalleybakers.com";
+const SITE_URL = process.env.SITE_URL || "https://www.violetasbakedgoods.com";
 
 /**
  * Tells the bakery a new order needs baking. Sent when an order is
@@ -241,7 +241,7 @@ export async function sendNewOrderNotification(order: OrderWithItems): Promise<v
         ${escapeHtml(order.customerEmail)}<br/>
         <a href="tel:${phoneDigits}">${escapeHtml(order.customerPhone)}</a>
       </p>
-      <p><a href="${SITE_URL}/admin" style="color:#b45309;">Open the admin page</a></p>
+      <p><a href="${SITE_URL}/admin" style="color:#4e2075;">Open the admin page</a></p>
       <p style="color:#888;font-size:13px;">Order #${shortOrderId(order.id)}</p>
     </div>
   `;
