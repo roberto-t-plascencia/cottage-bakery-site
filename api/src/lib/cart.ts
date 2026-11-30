@@ -121,8 +121,17 @@ function bakeryNow(now: Date): { year: number; month: number; day: number; hour:
  * reject a valid order as "too soon" with no visible cause. See
  * web/src/lib/cart.ts for the full account of this bug and the test that
  * pins it down.
+ *
+ * Returns an invalid Date (NaN time) for impossible dates like
+ * "2026-02-30" or "2026-13-01": the Date constructor would otherwise roll
+ * them over to a real date (Mar 2, next January), so each part is checked
+ * to have survived unchanged.
  */
 export function parseDateOnly(isoDateOnly: string): Date {
   const [year, month, day] = isoDateOnly.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return new Date(NaN);
+  }
+  return date;
 }
