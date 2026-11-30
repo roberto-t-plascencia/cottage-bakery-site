@@ -288,6 +288,27 @@ describe("POST /orders", () => {
     expect(createOrder).toHaveBeenLastCalledWith(expect.objectContaining({ deliveryFeeCents: 0 }));
   });
 
+  it.each(["2099-02-30", "2099-13-01"])(
+    "400s on the impossible date %s, before touching the database",
+    async (requestedDate) => {
+      const res = await request(createApp())
+        .post("/orders")
+        .send({
+          customerName: "Jane Baker",
+          customerEmail: "jane@example.com",
+          customerPhone: "555-123-4567",
+          fulfillmentMethod: "PICKUP",
+          requestedDate,
+          items: [{ productId: products[0].id, quantity: 1 }],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.errors).toEqual(["Requested date is invalid."]);
+      expect(closuresCovering).not.toHaveBeenCalled();
+      expect(createOrder).not.toHaveBeenCalled();
+    }
+  );
+
   it("returns the standard error envelope for an empty cart", async () => {
     const app = createApp();
     const res = await request(app)

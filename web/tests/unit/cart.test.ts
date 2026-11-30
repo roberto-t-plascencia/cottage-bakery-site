@@ -143,6 +143,19 @@ describe("toDateInputValue / parseDateOnly / formatDateOnly", () => {
     expect(parsed.getDate()).toBe(21);
   });
 
+  it("parseDateOnly accepts Feb 29 in a leap year", () => {
+    expect(Number.isNaN(parseDateOnly("2028-02-29").getTime())).toBe(false);
+  });
+
+  // new Date(y, m - 1, d) silently rolls these over (Feb 30 -> Mar 2,
+  // month 13 -> next January). Mirrors api/tests/unit/cart.test.ts.
+  it.each(["2026-02-30", "2026-13-01", "2026-02-29", "2026-04-31", "2026-00-10"])(
+    "parseDateOnly returns an invalid Date for the impossible date %s",
+    (input) => {
+      expect(Number.isNaN(parseDateOnly(input).getTime())).toBe(true);
+    }
+  );
+
   it("formatDateOnly renders the same calendar date it was given", () => {
     expect(formatDateOnly("2026-09-21")).toBe(
       new Date(2026, 8, 21).toDateString()
